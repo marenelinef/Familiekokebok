@@ -116,6 +116,12 @@ main{padding:18px 16px 96px}
 .own input{flex:1;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
 .own button,.acts button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
 .own button{background:var(--red);color:#fff;border-color:var(--red)}
+.hv{margin:10px 0 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 12px}
+.hv summary{cursor:pointer;font-weight:600;padding:12px 0;list-style-position:inside}.hv summary span{font-weight:400;color:var(--mute);font-size:14px}
+.hvg{margin:0 0 10px}.hvg h5{margin:4px 0 6px;font:600 12px/1.2 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.hvc{display:flex;flex-wrap:wrap;gap:6px}
+.hvb{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:15px;cursor:pointer}
+.hvb.on{background:var(--red);border-color:var(--red);color:#fff}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .acts .danger{color:var(--red)}
 .slhead{padding:20px 18px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -466,12 +472,22 @@ function addRecipe(id){const r=R.find(x=>x.id===id);if(!r)return;const all=allIn
 }
 function addConfirm(id){const r=R.find(x=>x.id===id);const box=$('#addbox');const basis=box._basis||[];const keep=[...box.querySelectorAll('[data-bi]')].filter(c=>c.checked).map(c=>basis[+c.dataset.bi]);
   pushItems(r,allIng(r).filter(t=>!basis.includes(t)||keep.includes(t)));box.innerHTML=''}
+const HV=[['Meieri og egg',['Melk','Kefir','Yoghurt naturell','Barneyoghurt (pose)','Crème fraîche','Snøfrisk','Ost','Ferdig revet ost','Bremykt mykere','Egg']],
+['Brød og frokost',['Brød','Knekkebrød','Havregryn','Granola','Eplejuice','Lomper','Pølsebrød','Tacolefser','Pinsa pizzabunn']],
+['Frukt og grønt',['Epler','Appelsiner','Agurk','Paprika','Kinakål','Brokkoli','Gulrøtter','Mais til grill']],
+['Kjøtt og fisk',['Kjøttdeig eller karbonadedeig','Kylling','Grillpølser','Fiskepinner','Fiskekaker']],
+['Middag og tørrvarer',['Pasta','Tacosaus','Tacoskjell','Tomatsuppe','Matolje','Valnøtter']],
+['Kaffe og hus',['Kaffe','Dopapir','Tørkerull','Søppelposer','Håndsåpe']]];
+let hvOpen=null;
+function hvHtml(){const have=new Set(SL.filter(i=>!i.done).map(i=>i.text.toLowerCase()));if(hvOpen===null)hvOpen=!SL.length;
+ return `<details class="hv" id="hv"${hvOpen?' open':''}><summary>Hverdagsvarer <span>– trykk for å legge til</span></summary>${HV.map(([g,xs])=>`<div class="hvg"><h5>${esc(g)}</h5><div class="hvc">${xs.map(x=>`<button type="button" class="hvb${have.has(x.toLowerCase())?' on':''}" data-hv="${esc(x)}" aria-pressed="${have.has(x.toLowerCase())}">${have.has(x.toLowerCase())?'✓ ':'+ '}${esc(x)}</button>`).join('')}</div></div>`).join('')}</details>`}
 let confirmClear=false;
 function openList(){
   const groups=[...new Set(SL.map(i=>i.from))];
   const body=SL.length?groups.map(g=>`<h4>${esc(g)}</h4>`+SL.filter(i=>i.from===g).map(i=>`<div class="row${i.done?' done':''}"><label><input type="checkbox" data-t="${i.id}"${i.done?' checked':''}><span>${esc(i.text)}</span></label><button class="x" data-rm="${i.id}" aria-label="Fjern ${esc(i.text)}">×</button></div>`).join('')).join(''):'<p class="meta" style="margin-top:16px">Listen er tom. Åpne en oppskrift og trykk «Legg i handlelisten», eller skriv inn en vare selv.</p>';
   $('#panel').innerHTML=`<div class="slhead"><h2 id="rt">Handleliste</h2><button id="close" aria-label="Lukk">×</button></div><div class="pb sl" style="padding-top:4px">
   <form class="own" id="ownf"><input id="ownin" placeholder="Legg til egen vare" autocomplete="off" aria-label="Egen vare"><button type="submit">Legg til</button></form>
+  ${hvHtml()}
   ${body}
   ${SL.length?`<div class="acts"><button data-act="clean">Fjern avkryssede</button><button data-act="copy">Kopier listen</button><button data-act="clear" class="danger">${confirmClear?'Trykk igjen for å tømme':'Tøm listen'}</button></div>`:''}
   </div>`;
@@ -483,7 +499,7 @@ function close(){ $('#sheet').classList.remove('open'); document.body.style.over
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;try{localStorage.setItem('opp-cat',cat)}catch(x){}chips();render()});
 $('#q').addEventListener('input',render);
 $('#grid').addEventListener('click',e=>{const pa=e.target.closest('[data-padd]');if(pa){const p=P.find(x=>x.id===pa.dataset.padd);const tx=p.b+' '+p.n;if(!SL.some(i=>i.text===tx)){SL.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),text:tx,from:'Anbefalte matvarer',done:false});saveSL();toast('Lagt i handlelisten')}else toast('Står allerede på listen');return}const to=e.target.closest('[data-tipo]');if(to)return open(to.dataset.tipo);const b=e.target.closest('.card');if(b)open(b.dataset.id)});
-$('#sheet').addEventListener('click',e=>{
+$('#sheet').addEventListener('click',e=>{const hb=e.target.closest('[data-hv]');if(hb){const x=hb.dataset.hv;const ex=SL.find(i=>!i.done&&i.text.toLowerCase()===x.toLowerCase());if(ex)SL=SL.filter(i=>i!==ex);else SL.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),text:x,from:'Hverdagsvarer',done:false});hvOpen=true;saveSL();const y=$('#panel').scrollTop;openList();$('#panel').scrollTop=y;return}
   if(e.target.id==='sheet'||e.target.id==='close'){confirmClear=false;return close()}
   const a=e.target.closest('[data-add]');if(a)return addRecipe(a.dataset.add);
   const ok=e.target.closest('[data-addok]');if(ok)return addConfirm(ok.dataset.addok);
@@ -495,6 +511,7 @@ $('#sheet').addEventListener('click',e=>{
   if(act.dataset.act==='copy'){const g=[...new Set(SL.filter(i=>!i.done).map(i=>i.from))];const txt=g.map(x=>x+'\n'+SL.filter(i=>!i.done&&i.from===x).map(i=>'- '+i.text).join('\n')).join('\n\n');
     try{navigator.clipboard.writeText(txt).then(()=>toast('Listen er kopiert'),()=>toast('Kunne ikke kopiere'))}catch(x){toast('Kunne ikke kopiere')}}
 });
+$('#sheet').addEventListener('toggle',e=>{if(e.target.id==='hv')hvOpen=e.target.open},true);
 $('#sheet').addEventListener('change',e=>{const c=e.target.closest('[data-t]');if(!c)return;const it=SL.find(i=>i.id===c.dataset.t);if(it){it.done=c.checked;saveSL();c.closest('.row').classList.toggle('done',c.checked)}});
 $('#sheet').addEventListener('submit',e=>{e.preventDefault();const v=$('#ownin').value.trim();if(!v)return;SL.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),text:v,from:'Egne varer',done:false});saveSL();openList();$('#ownin').focus()});
 $('#fab').addEventListener('click',openList);
